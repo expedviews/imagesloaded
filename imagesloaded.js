@@ -223,6 +223,17 @@ LoadingImage.prototype.check = function() {
     return;
   }
 
+  // For in-document images with srcset but no selected currentSrc yet,
+  // the browser is already fetching its selected candidate.
+  // Listen on the image itself instead of a proxy to avoid
+  // triggering a redundant download of the src fallback. #306
+  let canUseOwnEvents = this.img.isConnected && this.img.srcset && !this.img.currentSrc;
+  if ( canUseOwnEvents ) {
+    this.img.addEventListener( 'load', this );
+    this.img.addEventListener( 'error', this );
+    return;
+  }
+
   // If none of the checks above matched, simulate loading on detached element.
   this.proxyImage = new Image();
   // add crossOrigin attribute. #204
@@ -272,8 +283,10 @@ LoadingImage.prototype.onerror = function() {
 };
 
 LoadingImage.prototype.unbindEvents = function() {
-  this.proxyImage.removeEventListener( 'load', this );
-  this.proxyImage.removeEventListener( 'error', this );
+  if ( this.proxyImage ) {
+    this.proxyImage.removeEventListener( 'load', this );
+    this.proxyImage.removeEventListener( 'error', this );
+  }
   this.img.removeEventListener( 'load', this );
   this.img.removeEventListener( 'error', this );
 };
