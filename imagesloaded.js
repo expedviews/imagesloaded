@@ -223,11 +223,15 @@ LoadingImage.prototype.check = function() {
     return;
   }
 
-  // For in-document images with srcset but no selected currentSrc yet,
+  // For in-document images with srcset or inside <picture>,
+  // but with no selected currentSrc yet,
   // the browser is already fetching its selected candidate.
   // Listen on the image itself instead of a proxy to avoid
   // triggering a redundant download of the src fallback. #306
-  let canUseOwnEvents = this.img.isConnected && this.img.srcset && !this.img.currentSrc;
+  let { parentNode } = this.img;
+  let hasOwnSource = this.img.srcset ||
+    ( parentNode && parentNode.nodeName === 'PICTURE' );
+  let canUseOwnEvents = this.img.isConnected && !this.img.currentSrc && hasOwnSource;
   if ( canUseOwnEvents ) {
     this.img.addEventListener( 'load', this );
     this.img.addEventListener( 'error', this );
